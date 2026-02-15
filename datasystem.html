@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Redundancy Removal System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #ddd6fe 100%);
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-title h1 {
+            font-size: 28px;
+            color: #1f2937;
+        }
+
+        .header-title p {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .icon {
+            color: #4f46e5;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 24px;
+        }
+
+        .stat-card h3 {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .stat-card p {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .stat-card.total p { color: #4f46e5; }
+        .stat-card.unique p { color: #10b981; }
+        .stat-card.duplicates p { color: #ef4444; }
+        .stat-card.false-positive p { color: #f59e0b; }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 24px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .card-header h2 {
+            font-size: 20px;
+            color: #1f2937;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 4px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #4f46e5;
+            color: white;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .btn-primary:hover {
+            background: #4338ca;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .database-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .database-item {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+        }
+
+        .database-item:hover {
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .database-item-content p {
+            margin: 2px 0;
+        }
+
+        .database-item-content .name {
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .database-item-content .email {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .database-item-content .phone {
+            color: #9ca3af;
+            font-size: 12px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: #9ca3af;
+        }
+
+        .empty-state svg {
+            margin: 0 auto 16px;
+        }
+
+        .validation-results {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .validation-item {
+            border-left: 4px solid;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .validation-item.approved {
+            border-color: #10b981;
+            background: #f0fdf4;
+        }
+
+        .validation-item.rejected {
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        .validation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 8px;
+        }
+
+        .validation-badge {
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .validation-badge.approved {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .validation-badge.rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .validation-details {
+            margin-top: 8px;
+            font-size: 13px;
+            background: rgba(255,255,255,0.5);
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        .match-detail {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .confidence-badge {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-bottom: 16px;
+        }
+
+        .search-box {
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 200px;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #4f46e5;
+        }
+
+        select {
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-content">
+                <div class="header-title">
+                    <svg class="icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                    </svg>
+                    <div>
+                        <h1>Data Redundancy Removal System</h1>
+                        <p>Advanced deduplication and validation engine</p>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="toggleStats()">
+                    <span id="stats-btn-text">Show Stats</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div id="stats-grid" class="stats-grid" style="display: none;">
+            <div class="stat-card total">
+                <h3>Total Records</h3>
+                <p id="stat-total">0</p>
+            </div>
+            <div class="stat-card unique">
+                <h3>Unique Entries</h3>
+                <p id="stat-unique">0</p>
+            </div>
+            <div class="stat-card duplicates">
+                <h3>Duplicates Blocked</h3>
+                <p id="stat-duplicates">0</p>
+            </div>
+            <div class="stat-card false-positive">
+                <h3>False Positives</h3>
+                <p id="stat-false-positive">0</p>
+            </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            <!-- Data Entry Form -->
+            <div class="card">
+                <div class="card-header">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <h2>Add New Entry</h2>
+                </div>
+
+                <form id="entry-form" onsubmit="handleAddEntry(event)">
+                    <div class="form-group">
+                        <label>Name *</label>
+                        <input type="text" id="name" required placeholder="John Doe">
+                    </div>
+                    <div class="form-group">
+                        <label>Email *</label>
+                        <input type="email" id="email" required placeholder="john@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="phone" placeholder="+1 234 567 8900">
+                    </div>
+                    <div class="form-group">
+                        <label>Address</label>
+                        <input type="text" id="address" placeholder="123 Main St, City">
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        Validate & Add Entry
+                    </button>
+                </form>
+            </div>
+
+            <!-- Database -->
+            <div class="card">
+                <div class="card-header" style="justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                        </svg>
+                        <h2>Current Database</h2>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn btn-danger btn-small" onclick="handleBulkDedup()">Deduplicate</button>
+                        <button class="btn btn-success btn-small" onclick="handleExport()">Export</button>
+                    </div>
+                </div>
+
+                <div class="database-list" id="database-list">
+                    <div class="empty-state">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" stroke-width="2">
+                            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                        </svg>
+                        <p>No entries in database yet</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Validation Results -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Validation History</h2>
+            </div>
+            <div class="toolbar">
+                <input type="text" class="search-box" id="search-box" placeholder="Search..." oninput="filterResults()">
+                <select id="filter-select" onchange="filterResults()">
+                    <option value="all">All</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="falsePositive">False Positives</option>
+                </select>
+            </div>
+            <div class="validation-results" id="validation-results">
+                <div class="empty-state">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <p>No validation results yet</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let database = [];
+        let validationResults = [];
+
+        // Hash generation
+        function generateHash(data) {
+            const str = `${data.name}|${data.email}|${data.phone}|${data.address}`.toLowerCase().trim();
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash;
+            }
+            return hash.toString(36);
+        }
+
+        // Calculate similarity
+        function calculateSimilarity(str1, str2) {
+            if (!str1 || !str2) return 0;
+            str1 = str1.toLowerCase();
+            str2 = str2.toLowerCase();
+            
+            const longer = str1.length > str2.length ? str1 : str2;
+            const shorter = str1.length > str2.length ? str2 : str1;
+            
+            if (longer.length === 0) return 1.0;
+            
+            const editDistance = (s1, s2) => {
+                const costs = [];
+                for (let i = 0; i <= s1.length; i++) {
+                    let lastValue = i;
+                    for (let j = 0; j <= s2.length; j++) {
+                        if (i === 0) costs[j] = j;
+                        else if (j > 0) {
+                            let newValue = costs[j - 1];
+                            if (s1.charAt(i - 1) !== s2.charAt(j - 1))
+                                newValue = Math.min(Math.min(newValue, lastValue), costs[j]) + 1;
+                            costs[j - 1] = lastValue;
+                            lastValue = newValue;
+                        }
+                    }
+                    if (i > 0) costs[s2.length] = lastValue;
+                }
+                return costs[s2.length];
+            };
+            
+            return (longer.length - editDistance(longer, shorter)) / longer.length;
+        }
+
+        // Validate entry
+        function validateEntry(entry) {
+            const results = {
+                isValid: true,
+                isDuplicate: false,
+                isFuzzyMatch: false,
+                isFalsePositive: false,
+                matchDetails: [],
+                hash: generateHash(entry)
+            };
+
+            const exactMatch = database.find(item => item.hash === results.hash);
+            if (exactMatch) {
+                results.isDuplicate = true;
+                results.isValid = false;
+                results.matchDetails.push({
+                    type: 'exact',
+                    confidence: 100,
+                    matchedWith: exactMatch,
+                    reason: 'Exact match found in database'
+                });
+                return results;
+            }
+
+            for (const item of database) {
+                const nameSim = calculateSimilarity(entry.name, item.name);
+                const emailSim = calculateSimilarity(entry.email, item.email);
+                const phoneSim = calculateSimilarity(entry.phone || '', item.phone || '');
+                const addressSim = calculateSimilarity(entry.address || '', item.address || '');
+
+                const avgSimilarity = (nameSim + emailSim + phoneSim + addressSim) / 4;
+
+                if (avgSimilarity > 0.85) {
+                    results.isFuzzyMatch = true;
+                    results.isValid = false;
+                    results.matchDetails.push({
+                        type: 'fuzzy',
+                        confidence: Math.round(avgSimilarity * 100),
+                        matchedWith: item,
+                        reason: 'High similarity detected - likely duplicate'
+                    });
+                } else if (avgSimilarity > 0.6) {
+                    results.isFalsePositive = true;
+                    results.matchDetails.push({
+                        type: 'potential',
+                        confidence: Math.round(avgSimilarity * 100),
+                        matchedWith: item,
+                        reason: 'Moderate similarity - potential false positive'
+                    });
+                }
+            }
+
+            if (!entry.email.includes('@')) {
+                results.isValid = false;
+                results.matchDetails.push({
+                    type: 'validation',
+                    confidence: 100,
+                    reason: 'Invalid email format'
+                });
+            }
+
+            if (entry.phone && entry.phone.replace(/\D/g, '').length < 10) {
+                results.isValid = false;
+                results.matchDetails.push({
+                    type: 'validation',
+                    confidence: 100,
+                    reason: 'Invalid phone number format'
+                });
+            }
+
+            return results;
+        }
+
+        // Handle add entry
+        function handleAddEntry(event) {
+            event.preventDefault();
+            
+            const entry = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                address: document.getElementById('address').value
+            };
+
+            const validation = validateEntry(entry);
+            
+            const result = {
+                entry: { ...entry },
+                validation,
+                timestamp: new Date().toISOString(),
+                status: validation.isValid ? 'approved' : 'rejected'
+            };
+
+            validationResults.unshift(result);
+
+            if (validation.isValid && !validation.isFuzzyMatch) {
+                const uniqueEntry = {
+                    ...entry,
+                    id: Date.now(),
+                    hash: validation.hash,
+                    addedAt: new Date().toISOString()
+                };
+                database.push(uniqueEntry);
+                document.getElementById('entry-form').reset();
+            }
+
+            renderDatabase();
+            renderValidationResults();
+            updateStats();
+        }
+
+        // Render database
+        function renderDatabase() {
+            const list = document.getElementById('database-list');
+            
+            if (database.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" stroke-width="2">
+                            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                        </svg>
+                        <p>No entries in database yet</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = database.map(item => `
+                <div class="database-item">
+                    <div class="database-item-content">
+                        <p class="name">${item.name}</p>
+                        <p class="email">${item.email}</p>
+                        ${item.phone ? `<p class="phone">${item.phone}</p>` : ''}
+                    </div>
+                    <button class="btn btn-danger btn-small" onclick="removeEntry(${item.id})">Delete</button>
+                </div>
+            `).join('');
+        }
+
+        // Remove entry
+        function removeEntry(id) {
+            database = database.filter(item => item.id !== id);
+            renderDatabase();
+            updateStats();
+        }
+
+        // Render validation results
+        function renderValidationResults() {
+            filterResults();
+        }
+
+        // Filter results
+        function filterResults() {
+            const searchTerm = document.getElementById('search-box').value.toLowerCase();
+            const filterType = document.getElementById('filter-select').value;
+            
+            const filtered = validationResults.filter(result => {
+                const matchesSearch = result.entry.name.toLowerCase().includes(searchTerm) ||
+                                    result.entry.email.toLowerCase().includes(searchTerm);
+                
+                if (filterType === 'all') return matchesSearch;
+                if (filterType === 'approved') return matchesSearch && result.status === 'approved';
+                if (filterType === 'rejected') return matchesSearch && result.status === 'rejected';
+                if (filterType === 'falsePositive') return matchesSearch && result.validation.isFalsePositive;
+                
+                return matchesSearch;
+            });
+
+            const resultsDiv = document.getElementById('validation-results');
+            
+            if (filtered.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div class="empty-state">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                        <p>No validation results yet</p>
+                    </div>
+                `;
+                return;
+            }
+
+            resultsDiv.innerHTML = filtered.map(result => `
+                <div class="validation-item ${result.status}">
+                    <div class="validation-header">
+                        <div>
+                            <p style="font-weight: 600; color: #1f2937; margin-bottom: 2px;">${result.entry.name}</p>
+                            <p style="font-size: 14px; color: #6b7280;">${result.entry.email}</p>
+                        </div>
+                        <span class="validation-badge ${result.status}">${result.status.toUpperCase()}</span>
+                    </div>
+                    ${result.validation.matchDetails.length > 0 ? `
+                        <div class="validation-details">
+                            ${result.validation.matchDetails.map(detail => `
+                                <div class="match-detail">
+                                    <span style="font-weight: 600;">${detail.type.toUpperCase()}</span>
+                                    ${detail.confidence ? `<span class="confidence-badge">${detail.confidence}% match</span>` : ''}
+                                </div>
+                                <p style="color: #374151; margin-bottom: 8px;">${detail.reason}</p>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        // Update stats
+        function updateStats() {
+            const approved = validationResults.filter(r => r.status === 'approved').length;
+            const rejected = validationResults.filter(r => r.status === 'rejected').length;
+            const falsePos = validationResults.filter(r => r.validation.isFalsePositive).length;
+            
+            document.getElementById('stat-total').textContent = database.length;
+            document.getElementById('stat-unique').textContent = database.length;
+            document.getElementById('stat-duplicates').textContent = rejected;
+            document.getElementById('stat-false-positive').textContent = falsePos;
+        }
+
+        // Toggle stats
+        function toggleStats() {
+            const statsGrid = document.getElementById('stats-grid');
+            const btnText = document.getElementById('stats-btn-text');
+            
+            if (statsGrid.style.display === 'none') {
+                statsGrid.style.display = 'grid';
+                btnText.textContent = 'Hide Stats';
+            } else {
+                statsGrid.style.display = 'none';
+                btnText.textContent = 'Show Stats';
+            }
+        }
+
+        // Bulk deduplication
+        function handleBulkDedup() {
+            const seen = new Set();
+            const unique = database.filter(item => {
+                if (seen.has(item.hash)) return false;
+                seen.add(item.hash);
+                return true;
+            });
+            
+            const removed = database.length - unique.length;
+            database = unique;
+            renderDatabase();
+            updateStats();
+            alert(`Removed ${removed} duplicate entries from database`);
+        }
+
+        // Export database
+        function handleExport() {
+            const dataStr = JSON.stringify(database, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `database_${Date.now()}.json`;
+            link.click();
+        }
+    </script>
+</body>
+</html>
